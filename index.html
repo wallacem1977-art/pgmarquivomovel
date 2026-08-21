@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Arquivo Móvel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="js/theme.js"></script>
+</head>
+<body class="login-body">
+    <div class="login-wrapper" style="position: relative;">
+        <button class="theme-btn" id="btnTema" style="position: absolute; top: -10px; right: 20px;" title="Alternar Modo Escuro"><i id="iconeTema" class="fa-solid fa-moon"></i></button>
+        <div class="login-card">
+            <div class="login-header">
+                <img src="logo.png" alt="Logo" class="login-logo" style="max-width: 100%; height: auto; margin-bottom: 20px;">
+                <h2>Arquivo Móvel</h2>
+                <p>Controle e Gestão de PAs</p>
+            </div>
+            
+            <form id="loginForm" class="login-form">
+                <div class="form-group">
+                    <label for="username">Usuário</label>
+                    <div class="input-icon">
+                        <i class="fa-regular fa-user"></i>
+                        <input type="text" id="username" name="username" placeholder="Digite seu usuário" required>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">Senha</label>
+                    <div class="input-icon">
+                        <i class="fa-solid fa-lock"></i>
+                        <input type="password" id="password" name="password" placeholder="Digite sua senha" required>
+                    </div>
+                </div>
+
+                <div id="loginError" class="error-message" style="display: none;">
+                    Usuário ou senha incorretos. O padrão é admin / admin.
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-block">Acessar Sistema</button>
+            </form>
+            
+            <div class="login-footer">
+                <p>Acesso restrito a usuários autorizados.</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+</body>
+</html>

@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Arquivo Móvel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="js/theme.js"></script>
+</head>
+<body>
+    <div id="loader" class="loader-overlay">
+        <div class="spinner"></div>
+    </div>
+
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header" style="flex-direction: column; text-align: center; gap: 10px;">
+                <img src="logo.png" alt="Logo" class="sidebar-logo" style="max-width: 150px; height: auto; border-radius: 8px; background-color: rgba(255,255,255,0.9); padding: 5px;">
+                <h3 style="font-size: 1rem;">Arquivo Móvel</h3>
+            </div>
+            <ul class="sidebar-menu">
+                <li id="menu-principal"><a href="#" data-view="principal-view" class="active"><i class="fa-solid fa-house"></i> Principal</a></li>
+                <li id="menu-saida"><a href="#" data-view="saida-view"><i class="fa-solid fa-arrow-right-from-bracket"></i> Saída de PA</a></li>
+                <li id="menu-entrada"><a href="#" data-view="entrada-view"><i class="fa-solid fa-arrow-right-to-bracket"></i> Entrada de PA</a></li>
+                <li id="menu-consulta"><a href="#" data-view="consulta-view"><i class="fa-solid fa-magnifying-glass"></i> Consulta</a></li>
+                <li id="menu-senha"><a href="#" data-view="senha-view"><i class="fa-solid fa-key"></i> Mudar Senha</a></li>
+                <li id="menu-usuarios" style="display:none;"><a href="#" data-view="usuarios-view"><i class="fa-solid fa-users"></i> Gerenciar Usuários</a></li>
+                <li id="menu-config" style="display:none;"><a href="#" data-view="config-view"><i class="fa-solid fa-gear"></i> Configurar API</a></li>
+            </ul>
+            <div class="sidebar-footer">
+                <a href="#" id="btnLogout"><i class="fa-solid fa-right-from-bracket"></i> Sair do sistema</a>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <header class="header">
+                <h2 id="pageTitle">Saída de PA do Arquivo Móvel</h2>
+                <div class="user-info">
+                    <button class="theme-btn" id="btnTema" title="Alternar Modo Escuro" style="margin-right: 15px;"><i id="iconeTema" class="fa-solid fa-moon"></i></button>
+                    <span id="loggedUser">Usuário</span>
+                    <i class="fa-regular fa-circle-user fa-xl"></i>
+                </div>
+            </header>
+
+            <div class="content-wrapper">
+
+                <!-- View: Principal (Centro de Controle 3D) -->
+                <section id="principal-view" class="view-section active">
+                    
+                    <!-- Header do Centro de Controle -->
+                    <div class="control-center-header">
+                        <div class="control-header-info">
+                            <div class="header-badge-live">
+                                <span class="live-dot"></span> CENTRO DE CONTROLE • ARQUIVO MÓVEL
+                            </div>
+                            <h1 class="control-title">Procuradoria Geral do Município</h1>
+                            <p class="control-subtitle">São João de Meriti • Gestão Inteligente e Localização Física 3D</p>
+                        </div>
+                        <div class="control-header-actions">
+                            <button class="btn btn-primary btn-sm" id="btnQuickConsultar"><i class="fa-solid fa-magnifying-glass"></i> Consultar PA</button>
+                            <button class="btn btn-secondary btn-sm" id="btnRefreshDashboardStats" title="Atualizar Métricas"><i class="fa-solid fa-rotate"></i> Atualizar</button>
+                        </div>
+                    </div>
+
+                    <!-- Cards de Métricas Superiores (Glassmorphism) -->
+                    <div class="metrics-grid">
+                        <div class="metric-glass-card">
+                            <div class="metric-card-header">
+                                <span class="metric-card-title">PAs no Arquivo Móvel</span>
+                                <div class="metric-icon-box metric-icon-green">
+                                    <i class="fa-solid fa-box-archive"></i>
+                                </div>
+                            </div>
+                            <div class="metric-value-row">
+                                <span class="metric-number" id="statPAsIn">--</span>
+                                <span class="metric-trend trend-positive"><i class="fa-solid fa-shield-halved"></i> Guardados</span>
+                            </div>
+                            <div class="metric-progress-bar">
+                                <div class="metric-progress-fill fill-green" id="statPAsInPercent" style="width: 75%;"></div>
+                            </div>
+                        </div>
+
+                        <div class="metric-glass-card">
+                            <div class="metric-card-header">
+                                <span class="metric-card-title">PAs Fora / Circulação</span>
+                                <div class="metric-icon-box metric-icon-amber">
+                                    <i class="fa-solid fa-file-export"></i>
+                                </div>
+                            </div>
+                            <div class="metric-value-row">
+                                <span class="metric-number" id="statPAsOut">--</span>
+                                <span class="metric-trend trend-amber"><i class="fa-solid fa-clock"></i> Em trânsito</span>
+                            </div>
+                            <div class="metric-progress-bar">
+                                <div class="metric-progress-fill fill-amber" id="statPAsOutPercent" style="width: 25%;"></div>
+                            </div>
+                        </div>
+
+                        <div class="metric-glass-card">
+                            <div class="metric-card-header">
+                                <span class="metric-card-title">Total de Movimentações</span>
+                                <div class="metric-icon-box metric-icon-blue">
+                                    <i class="fa-solid fa-right-left"></i>
+                                </div>
+                            </div>
+                            <div class="metric-value-row">
+                                <span class="metric-number" id="statTotalMoves">--</span>
+                                <span class="metric-trend trend-info"><i class="fa-solid fa-database"></i> Registros</span>
+                            </div>
+                            <div class="metric-progress-bar">
+                                <div class="metric-progress-fill fill-blue" style="width: 100%;"></div>
+                            </div>
+                        </div>
+
+                        <div class="metric-glass-card">
+                            <div class="metric-card-header">
+                                <span class="metric-card-title">Último Registro</span>
+                                <div class="metric-icon-box metric-icon-cyan">
+                                    <i class="fa-solid fa-clock-rotate-left"></i>
+                                </div>
+                            </div>
+                            <div class="metric-value-row">
+                                <span class="metric-text-small" id="statLastEvent">Carregando...</span>
+                            </div>
+                            <div class="metric-footer-note" id="statLastEventDate">-</div>
+                        </div>
+                    </div>
+
+                    <!-- Visualizador 3D Interativo Principal -->
+                    <div class="card-3d-visualizer">
+                        <div class="visualizer-header">
+                            <div class="visualizer-title-group">
+                                <div class="visualizer-tag"><i class="fa-solid fa-cube"></i> GÊMEO DIGITAL 3D</div>
+                                <h2>Mapa Espacial do Arquivo Móvel</h2>
+                            </div>
+                            <div class="visualizer-toolbar">
+                                <button class="btn-3d-tool" id="btn3dAutoRotate" title="Alternar Rotação Automática">
+                                    <i class="fa-solid fa-rotate"></i> Auto-Giro
+                                </button>
+                                <button class="btn-3d-tool" id="btn3dResetCam" title="Resetar Posição da Câmera">
+                                    <i class="fa-solid fa-crosshairs"></i> Isométrica
+                                </button>
+                                <button class="btn-3d-tool" id="btn3dResetModules" title="Recolher Todas as Estantes">
+                                    <i class="fa-solid fa-compress"></i> Recolher
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Seletor de Módulos (Corredores A - F) -->
+                        <div class="module-selector-bar">
+                            <span class="module-selector-label"><i class="fa-solid fa-sliders"></i> Abrir Corredor:</span>
+                            <div class="module-buttons-group">
+                                <button class="btn-module-select" data-module="0">Módulo A</button>
+                                <button class="btn-module-select" data-module="1">Módulo B</button>
+                                <button class="btn-module-select" data-module="2">Módulo C</button>
+                                <button class="btn-module-select" data-module="3">Módulo D</button>
+                                <button class="btn-module-select" data-module="4">Módulo E</button>
+                                <button class="btn-module-select" data-module="5">Módulo F</button>
+                            </div>
+                        </div>
+
+                        <!-- Container do Canvas Three.js -->
+                        <div class="archive3d-canvas-wrapper">
+                            <div id="archive3d-canvas-container" class="archive3d-canvas-container"></div>
+                            
+                            <!-- Card Flutuante de Status do Módulo Selecionado -->
+                            <div class="floating-module-card" id="floatingModuleCard">
+                                <div class="floating-card-header">
+                                    <span class="badge-module-pill" id="selectedModuleCode">Visão Geral</span>
+                                    <span class="module-status-dot"></span>
+                                </div>
+                                <div class="floating-card-body">
+                                    <p id="selectedModuleStatus">Interaja com o mouse para girar e dar zoom. Clique nos módulos para abrir os corredores deslizantes.</p>
+                                </div>
+                            </div>
+
+                            <div class="canvas-help-hint">
+                                <i class="fa-solid fa-arrow-pointer"></i> Arraste para orbitar • Role para zoom • Clique no módulo para abrir
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Seção Inferior: Ações Rápidas & Atividades Recentes -->
+                    <div class="dashboard-bottom-grid">
+                        <div class="quick-action-panel card">
+                            <div class="card-title">
+                                <i class="fa-solid fa-bolt"></i> Acesso Rápido
+                            </div>
+                            <div class="quick-action-cards-grid">
+                                <div class="quick-action-btn" id="cardActionSaida">
+                                    <div class="quick-action-icon icon-saida">
+                                        <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                                    </div>
+                                    <div class="quick-action-text">
+                                        <h4>Registrar Saída</h4>
+                                        <p>Retirar PA do arquivo móvel</p>
+                                    </div>
+                                </div>
+                                <div class="quick-action-btn" id="cardActionEntrada">
+                                    <div class="quick-action-icon icon-entrada">
+                                        <i class="fa-solid fa-arrow-right-to-bracket"></i>
+                                    </div>
+                                    <div class="quick-action-text">
+                                        <h4>Registrar Entrada</h4>
+                                        <p>Guardar ou devolver processo</p>
+                                    </div>
+                                </div>
+                                <div class="quick-action-btn" id="cardActionConsulta">
+                                    <div class="quick-action-icon icon-consulta">
+                                        <i class="fa-solid fa-magnifying-glass"></i>
+                                    </div>
+                                    <div class="quick-action-text">
+                                        <h4>Consultar PA</h4>
+                                        <p>Histórico completo e apensos</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="recent-activity-panel card">
+                            <div class="card-title">
+                                <i class="fa-solid fa-timeline"></i> Movimentações Recentes
+                            </div>
+                            <div class="recent-activity-list" id="recentActivityList">
+                                <div class="activity-loading-placeholder">
+                                    <i class="fa-solid fa-spinner fa-spin"></i> Carregando atividades recentes...
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </section>
+                
+                <!-- View: Saída -->
+                <section id="saida-view" class="view-section">
+                    <div class="card">
+                        <div class="card-title">
+                            <i class="fa-solid fa-file-export"></i> Registrar Saída
+                        </div>
+                        <form id="formSaida">
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label>Data da Solicitação do PA</label>
+                                    <input type="date" class="form-control" name="dataSolicitacao" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Número do PA</label>
+                                    <input type="text" class="form-control" name="numeroPA" placeholder="Ex: 12345/2026" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Quem solicitou o PA</label>
+                                    <input type="text" class="form-control" name="quemSolicitou" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Qual o Destino do PA</label>
+                                    <input type="text" class="form-control" name="destino" required>
+                                </div>
+                                <div class="form-group" style="grid-column: 1 / -1;">
+                                    <label>Possui Apenso?</label>
+                                    <select class="form-control" id="possuiApenso" name="possuiApenso" required style="max-width: 200px;">
+                                        <option value="Não">Não</option>
+                                        <option value="Sim">Sim</option>
+                                    </select>
+                                </div>
+                                <div id="apensosContainer" class="form-group apenso-container">
+                                    <label>Apensos informados</label>
+                                    <textarea class="form-control" name="apensos" placeholder="Descreva os apensos do PA..."></textarea>
+                                </div>
+                                <div class="form-group" style="grid-column: 1 / -1;">
+                                    <label>Observação</label>
+                                    <textarea class="form-control" name="observacao" placeholder="Informações adicionais..."></textarea>
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <button type="reset" class="btn">Limpar</button>
+                                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-save"></i> Registrar Saída</button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- View: Entrada -->
+                <section id="entrada-view" class="view-section">
+                    <div class="card">
+                        <div class="card-title">
+                            <i class="fa-solid fa-file-import"></i> Registrar Entrada
+                        </div>
+                        <form id="formEntrada">
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label>Número do PA</label>
+                                    <input type="text" class="form-control" name="numeroPA" placeholder="Ex: 12345/2026" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Data da Entrada no arquivo móvel</label>
+                                    <input type="date" class="form-control" name="dataEntrada" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Quem Solicitou o arquivamento do PA</label>
+                                    <input type="text" class="form-control" name="quemSolicitouArq" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Posição do PA no arquivo móvel</label>
+                                    <input type="text" class="form-control" name="posicaoPA" placeholder="Ex: Corredor A, Prateleira 3" required>
+                                </div>
+                                <div class="form-group" style="grid-column: 1 / -1;">
+                                    <label>O PA possui apenso?</label>
+                                    <select class="form-control" id="possuiApensoEntrada" name="possuiApenso" required style="max-width: 200px;">
+                                        <option value="Não">Não</option>
+                                        <option value="Sim">Sim</option>
+                                    </select>
+                                </div>
+                                <div id="apensosContainerEntrada" class="form-group apenso-container">
+                                    <label>Apensos informados</label>
+                                    <textarea class="form-control" name="apensos" placeholder="Descreva os apensos do PA..."></textarea>
+                                </div>
+                                <div class="form-group" style="grid-column: 1 / -1;">
+                                    <label>Observação</label>
+                                    <textarea class="form-control" name="observacao" placeholder="Informações adicionais..."></textarea>
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <button type="reset" class="btn">Limpar</button>
+                                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-save"></i> Registrar Entrada</button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- View: Consulta -->
+                <section id="consulta-view" class="view-section">
+                    <div class="card">
+                        <div class="card-title">
+                            <i class="fa-solid fa-magnifying-glass"></i> Consultar Processo
+                        </div>
+                        <div class="search-filters-card">
+                            <div class="search-filters-grid">
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label for="searchInput" style="font-size: 0.85rem; margin-bottom: 4px;">Número do PA / Apenso</label>
+                                    <input type="text" id="searchInput" class="form-control" placeholder="Ex: 12345/2026 ou deixe em branco...">
+                                </div>
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label for="filterAction" style="font-size: 0.85rem; margin-bottom: 4px;">Tipo de Movimentação</label>
+                                    <select id="filterAction" class="form-control">
+                                        <option value="TODAS">Todas Movimentações</option>
+                                        <option value="ENTRADA">Somente Entrada</option>
+                                        <option value="SAIDA">Somente Saída</option>
+                                    </select>
+                                </div>
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label for="filterDataInicio" style="font-size: 0.85rem; margin-bottom: 4px;">Data Início (opcional)</label>
+                                    <input type="date" id="filterDataInicio" class="form-control">
+                                </div>
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label for="filterDataFim" style="font-size: 0.85rem; margin-bottom: 4px;">Data Fim (opcional)</label>
+                                    <input type="date" id="filterDataFim" class="form-control">
+                                </div>
+                            </div>
+                            <div class="search-actions-row">
+                                <button id="btnSearch" class="btn btn-primary"><i class="fa-solid fa-magnifying-glass"></i> Buscar no Servidor</button>
+                                <button id="btnClearFilters" class="btn btn-secondary"><i class="fa-solid fa-rotate-left"></i> Limpar</button>
+                            </div>
+                        </div>
+
+                        <div id="resultadoContainer" style="display: none;">
+                            <div id="statusBanner" class="status-banner">
+                                <!-- Preenchido pelo JS: Status (In/Out) -->
+                            </div>
+
+                            <div class="table-toolbar">
+                                <div class="table-toolbar-left">
+                                    <div class="card-title" style="margin: 0;">
+                                        <i class="fa-solid fa-clock-rotate-left"></i> Histórico de Movimentações
+                                    </div>
+                                    <span id="resultsCountBadge" class="results-badge">0 registros</span>
+                                </div>
+                                <div class="table-toolbar-right">
+                                    <div class="quick-filter-box">
+                                        <i class="fa-solid fa-filter"></i>
+                                        <input type="text" id="quickFilterInput" class="form-control quick-filter-input" placeholder="Filtrar nesta lista...">
+                                    </div>
+                                    <button id="btnExportXLSX" class="btn btn-action-tool btn-tool-excel" title="Exportar para Excel (.xlsx)">
+                                        <i class="fa-solid fa-file-excel"></i> Exportar XLSX
+                                    </button>
+                                    <button id="btnPrintReport" class="btn btn-action-tool btn-tool-print" title="Imprimir Relatório Formatado">
+                                        <i class="fa-solid fa-print"></i> Imprimir
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="table-responsive-container" style="overflow-x: auto;">
+                                <table class="history-table" id="tableHistoricoConsulta">
+                                    <thead>
+                                        <tr>
+                                            <th>Ação</th>
+                                            <th>Número do PA</th>
+                                            <th>Data</th>
+                                            <th>Responsável/Solicitante</th>
+                                            <th>Destino (Saída)</th>
+                                            <th>Posição (Entrada)</th>
+                                            <th>Apensos</th>
+                                            <th>Observação</th>
+                                            <th style="text-align: center;" class="no-print">Ações</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="historyTableBody">
+                                        <!-- Preenchido pelo JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- Barra de Paginação -->
+                            <div class="pagination-container" id="paginationContainer">
+                                <div class="pagination-info">
+                                    <span id="paginationText">Mostrando 0 a 0 de 0 registros</span>
+                                    <div class="page-size-selector">
+                                        <label for="pageSizeSelect">Itens por página:</label>
+                                        <select id="pageSizeSelect" class="form-control page-size-select">
+                                            <option value="10">10</option>
+                                            <option value="20" selected>20</option>
+                                            <option value="50">50</option>
+                                            <option value="100">100</option>
+                                            <option value="all">Todos</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="pagination-buttons" id="paginationButtons">
+                                    <!-- Preenchido pelo JS -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- View: Alterar Senha -->
+                <section id="senha-view" class="view-section">
+                    <div class="card">
+                        <div class="card-title">
+                            <i class="fa-solid fa-key"></i> Mudar Senha
+                        </div>
+                        <form id="formMudarSenha">
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label>Senha Atual</label>
+                                    <input type="password" class="form-control" name="senhaAntiga" id="senhaAntiga" required placeholder="Sua senha atual">
+                                </div>
+                                <div class="form-group">
+                                    <label>Nova Senha</label>
+                                    <input type="password" class="form-control" name="novaSenha" id="novaSenha" required placeholder="Nova senha desejada">
+                                </div>
+                                <div class="form-group">
+                                    <label>Confirmar Nova Senha</label>
+                                    <input type="password" class="form-control" name="confirmaSenha" id="confirmaSenha" required placeholder="Digite a nova senha novamente">
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <button type="reset" class="btn">Limpar</button>
+                                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-save"></i> Atualizar Senha</button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- View: Gestão de Usuários -->
+                <section id="usuarios-view" class="view-section">
+                    <div class="card">
+                        <div class="card-title">
+                            <i class="fa-solid fa-user-plus"></i> Cadastrar Novo Usuário
+                        </div>
+                        <form id="formUsuario">
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label>Nome de Usuário</label>
+                                    <input type="text" class="form-control" id="cadUsername" placeholder="Ex: joao.silva" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Senha</label>
+                                    <input type="password" class="form-control" id="cadPassword" placeholder="Senha..." required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Tipo de Acesso</label>
+                                    <select class="form-control" id="cadRole" required>
+                                        <option value="Administrador">Administrador</option>
+                                        <option value="Usuário Normal" selected>Usuário Normal</option>
+                                        <option value="Consulta">Consulta</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <button type="reset" class="btn">Limpar</button>
+                                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-save"></i> Adicionar Usuário</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">
+                            <i class="fa-solid fa-users"></i> Usuários Cadastrados
+                        </div>
+                        <div style="overflow-x: auto;">
+                            <table class="history-table" id="tabelaUsuarios">
+                                <thead>
+                                    <tr>
+                                        <th>Nome de Usuário</th>
+                                        <th>Tipo de Usuário</th>
+                                        <th style="text-align: right;">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="usersTableBody">
+                                    <!-- Preenchido via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- View: Configurar API -->
+                <section id="config-view" class="view-section">
+                    <div class="card">
+                        <div class="card-title">
+                            <i class="fa-solid fa-link"></i> Configuração da API do Google Sheets
+                        </div>
+                        <p style="margin-bottom: 20px; color: var(--text-muted);">
+                            Para que o sistema funcione, cole abaixo o link (URL) gerado pelo seu Google Apps Script (Deploy > Web App).
+                        </p>
+                        <form id="formConfig" style="max-width: 600px;">
+                            <div class="form-group">
+                                <label>URL do Web App (Google Apps Script)</label>
+                                <input type="url" id="apiUrlInput" class="form-control" placeholder="https://script.google.com/macros/s/..." required>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Salvar Link da API</button>
+                        </form>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Dialog: Editar Registro de Consulta -->
+    <dialog id="dialogEditRecord" class="card" style="margin: auto; max-width: 520px; width: 100%; padding: 24px; border: 1px solid var(--border-color); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); background: var(--bg-alt); color: var(--text-color);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
+            <h3 style="margin: 0; font-size: 1.1rem;"><i class="fa-solid fa-pen-to-square"></i> Editar Registro</h3>
+            <button id="btnCloseEditRecord" style="background: transparent; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-muted);">&times;</button>
+        </div>
+        <form id="formDialogEditRecord">
+            <input type="hidden" id="editRecordRowId">
+            <input type="hidden" id="editRecordAcao">
+            <div class="form-grid" style="grid-template-columns: 1fr 1fr; gap: 14px;">
+                <div class="form-group">
+                    <label>Número do PA</label>
+                    <input type="text" id="editRecordNumeroPA" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>Tipo de Ação</label>
+                    <select id="editRecordAcaoSelect" class="form-control" required>
+                        <option value="SAIDA">SAÍDA</option>
+                        <option value="ENTRADA">ENTRADA</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Data</label>
+                    <input type="text" id="editRecordData" class="form-control" placeholder="DD/MM/AAAA">
+                </div>
+                <div class="form-group">
+                    <label>Responsável / Solicitante</label>
+                    <input type="text" id="editRecordResp" class="form-control">
+                </div>
+                <div id="editRecordGrupoDestino" class="form-group" style="grid-column: 1 / -1;">
+                    <label>Destino (Saída)</label>
+                    <input type="text" id="editRecordDestino" class="form-control" placeholder="Destino do PA">
+                </div>
+                <div id="editRecordGrupoPosicao" class="form-group" style="grid-column: 1 / -1; display:none;">
+                    <label>Posição no Arquivo (Entrada)</label>
+                    <input type="text" id="editRecordPosicao" class="form-control" placeholder="Ex: Corredor A, Prateleira 3">
+                </div>
+                <div class="form-group" style="grid-column: 1 / -1;">
+                    <label>Apensos</label>
+                    <textarea id="editRecordApensos" class="form-control" rows="2" placeholder="Descreva os apensos..."></textarea>
+                </div>
+                <div class="form-group" style="grid-column: 1 / -1;">
+                    <label>Observação</label>
+                    <textarea id="editRecordObs" class="form-control" rows="2" placeholder="Observações adicionais..."></textarea>
+                </div>
+            </div>
+            <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px;">
+                <button type="button" class="btn" id="btnCancelEditRecord">Cancelar</button>
+                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-save"></i> Salvar Alterações</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- Dialog Nativo para Editar Usuário -->
+    <dialog id="dialogEditUser" class="card" style="margin: auto; max-width: 400px; width: 100%; padding: 20px; border: 1px solid var(--border-color); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); background: var(--bg-alt); color: var(--text-color);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+            <h3 style="margin: 0; font-size: 1.1rem;"><i class="fa-solid fa-user-pen"></i> Alterar Nível de Acesso</h3>
+            <button id="btnCloseDialog" style="background: transparent; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-muted);">&times;</button>
+        </div>
+        <form id="formDialogEditUser">
+            <input type="hidden" id="editUsername">
+            <div class="form-group" style="margin-bottom: 15px;">
+                <label>Usuário Selecionado</label>
+                <input type="text" id="editUsernameDisplay" class="form-control" disabled style="background-color: var(--bg-color);">
+            </div>
+            <div class="form-group" style="margin-bottom: 20px;">
+                <label>Novo Tipo de Acesso</label>
+                <select id="editRoleSelect" class="form-control" required style="width: 100%;">
+                    <option value="Administrador">Administrador</option>
+                    <option value="Usuário Normal">Usuário Normal</option>
+                    <option value="Consulta">Consulta</option>
+                </select>
+            </div>
+            <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                <button type="button" class="btn" id="btnCancelDialog">Cancelar</button>
+                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-save"></i> Salvar</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- Centralizando arquivos JS e dividindo as responsabilidades -->
+    <script src="js/auth.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/archive3d.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
